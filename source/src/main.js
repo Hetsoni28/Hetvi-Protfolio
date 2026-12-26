@@ -14,7 +14,7 @@ const lane = (a, s) => { const i = Math.min(N - 2, Math.floor(s)); return mix(a[
 const along = v => { const i = Math.min(N - 2, Math.floor(v)); return mix(STOPS[i], STOPS[i + 1], soft(.10, .90, v - i)) }
 let vw, vh, tall, gl, scene, cam, boat, sky, water, rt, small, cars, paper, ready = false, at = 0, pos = 0, spd = 0, last = 0, cur = -1, U
 const act = [0, 0, 0, 0, 0, 0, 0, 0], TAKES = [0, 0, 9, 11, 0, 7, 0, 0], PIECES = {}
-const uni = o => ({ eye: U.eye, t: U.t, tm: U.tm, FOG: U.FOG, ev: U.ev, thin: U.thin, lit4: U.lit4, ...o })
+const uni = o => ({ eye: U.eye, t: U.t, tm: U.tm, FOG: U.FOG, SUN: U.SUN, ev: U.ev, thin: U.thin, lit4: U.lit4, ...o })
 function mesh(b64, second) { // positions are packed small, this opens them
   const t = atob(b64), b = new ArrayBuffer(t.length), u = new Uint8Array(b); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i)
   const v = new DataView(b), n = v.getUint32(0, true), m = v.getUint32(4, true), lo = [8, 12, 16].map(i => v.getFloat32(i, true)), hi = [20, 24, 28].map(i => v.getFloat32(i, true)), g = new T.BufferGeometry(), ib = new T.InterleavedBuffer(new Uint16Array(b, 32, n * 6), 6), P = new Float32Array(n * 3)
@@ -30,7 +30,7 @@ const inst = (g, name, list, n) => g.setAttribute(name, new T.InstancedBufferAtt
 const pic = (src, wrap) => new Promise((ok, no) => new T.TextureLoader().load(src, t => { t.colorSpace = T.NoColorSpace; if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; ok(t) }, undefined, no))
 async function build() {
   gl = new T.WebGLRenderer({ canvas: $('#river'), antialias: true, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.autoClear = false
-  U = { eye: { value: new T.Vector3() }, t: { value: 0 }, tm: { value: 1 }, FOG: { value: new T.Vector3(.565, .625, .655) }, ev: { value: 0 }, thin: { value: 1 }, lit4: { value: 0 } }; scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, .1, 4000); cam.up.set(0, 0, 1)
+  U = { eye: { value: new T.Vector3() }, t: { value: 0 }, tm: { value: 1 }, FOG: { value: new T.Vector3(.565, .625, .655) }, SUN: { value: new T.Vector3(.378428, .901019, .211739) }, ev: { value: 0 }, thin: { value: 1 }, lit4: { value: 0 } }; scene = new T.Scene(); cam = new T.PerspectiveCamera(60, 1, .1, 4000); cam.up.set(0, 0, 1)
   let done = 0; const step = p => p.then(r => { $('#wait i').style.width = ++done / 6 * 100 + '%'; return r }), get = n => fetch(n + '.json').then(r => r.json())
   const [W, S1, B1, skin, leaf, nm] = await Promise.all([get('world'), get('small'), get('boat'), pic('boat.webp'), pic('trees.webp'), pic('ripple.webp', true)].map(step)), bt = mesh(B1[0], 'uv')
   const mirror = { value: 0 }, mat = new T.ShaderMaterial({ vertexShader: G.WORLD_VS, fragmentShader: G.WORLD_FS, uniforms: uni({ mirror }), side: T.DoubleSide }); scene.mirror = mirror
@@ -88,6 +88,8 @@ let q = 1, slow = 0, frames = 0
 function size() {
   vw = innerWidth; vh = innerHeight; tall = vw / vh < .8; root.classList.toggle('tall', tall); if (!gl || !rt) return; const r = Math.min(devicePixelRatio || 1, tall ? 1.75 : 1.5) * q; gl.setPixelRatio(r); gl.setSize(vw, vh, false); rt.setSize(Math.round(vw * r * .5), Math.round(vh * r * .5))
   const v = tall ? 2 * Math.atan(.5 * 36 / 24) : 2 * Math.atan(.5 * 36 / 26 * vh / vw); cam.fov = clamp(v * 180 / Math.PI, 30, 72); cam.aspect = vw / vh; cam.updateProjectionMatrix()
+  // the sun stays inside the picture, also on a narrow phone
+  const side = Math.min(.3977, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) * .56); U.SUN.value.set(Math.sin(side) * .97733, Math.cos(side) * .97733, .211739)
 }
 const seg = () => Math.max(1, vh * 1.35), CARD = document.querySelectorAll('.card'), DOTS = document.querySelectorAll('.stops a')
 function show() { const i = Math.round(at), on = Math.abs(at - i) < .30 ? i : -1; if (on === cur) return; cur = on; CARD.forEach((c, k) => { c.classList.toggle('on', k === on); c.inert = k !== on }); if (on >= 0) DOTS.forEach((d, k) => k === on ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')); root.classList.toggle('sail', on !== 0) }

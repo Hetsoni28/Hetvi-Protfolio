@@ -1,8 +1,7 @@
 // The same mist, sky and film look for everything in the scene
-export const COMMON = `precision highp float; precision highp int; uniform vec3 eye, FOG; uniform float t, tm, ev, thin;
+export const COMMON = `precision highp float; precision highp int; uniform vec3 eye, FOG, SUN; uniform float t, tm, ev, thin;
 #define AMB mix(vec3(1.),vec3(.17,.215,.285),ev)
 #define WARM vec3(1.,.86,.66)
- const vec3 SUN=vec3(.378428,.901019,.211739);
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float a=0.,k=.5; for(int i=0;i<4;i++){ a+=k*vn(p); p=p*2.07+vec2(3.1,7.7); k*=.5; } return a; }
