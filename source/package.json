@@ -1,0 +1,1 @@
+{"type":"module","scripts":{"build":"OUT=.. node build.mjs final https://hetvi-protfolio.vercel.app"},"dependencies":{"three":"0.188.0"},"devDependencies":{"esbuild":"0.28.2"}}

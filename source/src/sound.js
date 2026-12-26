@@ -1,0 +1,6 @@
+// four quiet loops: music, water, morning birds, evening crickets. Nothing loads before the button is pressed.
+let ctx, on = false, out, g = {}; const NAMES = ['music', 'water', 'birds', 'night']
+async function begin() { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination); for (const n of NAMES) { g[n] = ctx.createGain(); g[n].gain.value = 0; g[n].connect(out) } await Promise.all(NAMES.map(async n => { try { const b = await ctx.decodeAudioData(await (await fetch('sound/' + n + '.mp3')).arrayBuffer()), s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = b.duration - .25; s.connect(g[n]); s.start(0, .25) } catch (e) { console.warn('sound', n) } })) }
+export function toggle() { on = !on; if (on && !ctx) begin(); ctx.resume(); out.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? .6 : .12); return on }
+export function mood(ev, go) { if (!ctx || !on) return; const t = ctx.currentTime, s = (n, v) => g[n].gain.setTargetAtTime(v, t, .6); s('music', .85); s('water', .32 + .45 * go); s('birds', .5 * (1 - Math.min(1, ev * 1.7))); s('night', .42 * Math.max(0, ev * 1.4 - .4)) }
+document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : on && ctx.resume() })
