@@ -17,11 +17,12 @@ const act = [0, 0, 0, 0, 0, 0, 0, 0], TAKES = [0, 0, 9, 11, 0, 7, 0, 0], PIECES 
 const uni = o => ({ eye: U.eye, t: U.t, tm: U.tm, FOG: U.FOG, SUN: U.SUN, ev: U.ev, thin: U.thin, lit4: U.lit4, ...o })
 function mesh(b64, second) { // positions are packed small, this opens them
   const t = atob(b64), b = new ArrayBuffer(t.length), u = new Uint8Array(b); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i)
-  const v = new DataView(b), n = v.getUint32(0, true), m = v.getUint32(4, true), lo = [8, 12, 16].map(i => v.getFloat32(i, true)), hi = [20, 24, 28].map(i => v.getFloat32(i, true)), g = new T.BufferGeometry(), ib = new T.InterleavedBuffer(new Uint16Array(b, 32, n * 6), 6), P = new Float32Array(n * 3)
+  const v = new DataView(b), n = v.getUint32(0, true), m = v.getUint32(4, true), lo = [8, 12, 16].map(i => v.getFloat32(i, true)), hi = [20, 24, 28].map(i => v.getFloat32(i, true)), g = new T.BufferGeometry(), P = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = lo[k] + (hi[k] - lo[k]) * v.getUint16(32 + i * 12 + k * 2, true) / 65535
   g.setAttribute('position', new T.BufferAttribute(P, 3))
-  if (second === 'uv') { g.setAttribute('uv', new T.InterleavedBufferAttribute(ib, 2, 3, true)); g.setAttribute('kd', new T.InterleavedBufferAttribute(ib, 1, 5, true)) }
-  else { const K = new Uint8Array(n * 2), S = new Int8Array(n * 3); for (let i = 0; i < n; i++) { const o = 32 + i * 12; K[i * 2] = v.getUint8(o + 6); K[i * 2 + 1] = v.getUint8(o + 7); for (let k = 0; k < 3; k++) S[i * 3 + k] = v.getInt8(o + 8 + k) } g.setAttribute('kind', new T.BufferAttribute(K, 2)); g.setAttribute('nrm', new T.BufferAttribute(S, 3, true)) }
+  // Some phone chips only read values that start at every 4th byte, so nothing here may start in between
+  if (second === 'uv') { const V = new Float32Array(n * 2), D = new Float32Array(n); for (let i = 0; i < n; i++) { const o = 38 + i * 12; V[i * 2] = v.getUint16(o, true) / 65535; V[i * 2 + 1] = v.getUint16(o + 2, true) / 65535; D[i] = v.getUint16(o + 4, true) / 65535 } g.setAttribute('uv', new T.BufferAttribute(V, 2)); g.setAttribute('kd', new T.BufferAttribute(D, 1)) }
+  else { const K = new Uint8Array(n * 4), S = new Int8Array(n * 4); for (let i = 0; i < n; i++) { const o = 32 + i * 12; K[i * 4] = v.getUint8(o + 6); K[i * 4 + 1] = v.getUint8(o + 7); for (let k = 0; k < 3; k++) S[i * 4 + k] = v.getInt8(o + 8 + k) } g.setAttribute('kind', new T.BufferAttribute(K, 4)); g.setAttribute('nrm', new T.BufferAttribute(S, 4, true)) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(b.slice(32 + n * 12, 32 + n * 12 + m * 4)), 1)); g.span = [lo[1], hi[1]]; return g
 }
 const many = (g, mat, list, tn) => { const o = new T.InstancedMesh(g, mat, list.length); g.setAttribute('tn', new T.InstancedBufferAttribute(new Float32Array(tn || list.map((_, i) => (i * .377 + .11) % 1)), 1)); list.forEach((m, i) => m && o.setMatrixAt(i, m)); o.frustumCulled = false; scene.add(o); return o }
@@ -36,7 +37,7 @@ async function build() {
   const mirror = { value: 0 }, mat = new T.ShaderMaterial({ vertexShader: G.WORLD_VS, fragmentShader: G.WORLD_FS, uniforms: uni({ mirror }), side: T.DoubleSide }); scene.mirror = mirror
   for (const k of ['banks', 'city', 'b1', 'b2', 'b3', 'b4', 'ghat']) { const m = new T.Mesh(mesh(W[k]), mat); m.frustumCulled = false; scene.add(m); PIECES[k] = m }
   { // railing posts on both banks
-    const g = new T.BoxGeometry(.07, .07, 1.1), c = g.attributes.position.count, L = []; g.setAttribute('nrm', g.attributes.normal); g.setAttribute('kind', new T.BufferAttribute(new Uint8Array(c * 2).map((_, i) => i % 2 ? 0 : 1), 2))
+    const g = new T.BoxGeometry(.07, .07, 1.1), c = g.attributes.position.count, L = []; g.setAttribute('nrm', g.attributes.normal); g.setAttribute('kind', new T.BufferAttribute(new Uint8Array(c * 4).map((_, i) => i % 4 ? 0 : 1), 4))
     for (const sx of [-1, 1]) for (let y = -58; y < 1000; y += 2.2) { if (sx > 0 && y > PL.ghat[0] && y < PL.ghat[1]) continue; L.push(new T.Matrix4().makeTranslation(sx * 72.5, y, 3.65)); if (y < 900) L.push(new T.Matrix4().makeTranslation(sx * 88.4, y, 8.9)) }
     many(g, mat, L)
   }
