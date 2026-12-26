@@ -20,7 +20,7 @@ function mesh(b64, second) { // positions are packed small, this opens them
   const v = new DataView(b), n = v.getUint32(0, true), m = v.getUint32(4, true), lo = [8, 12, 16].map(i => v.getFloat32(i, true)), hi = [20, 24, 28].map(i => v.getFloat32(i, true)), g = new T.BufferGeometry(), ib = new T.InterleavedBuffer(new Uint16Array(b, 32, n * 6), 6), P = new Float32Array(n * 3)
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) P[i * 3 + k] = lo[k] + (hi[k] - lo[k]) * v.getUint16(32 + i * 12 + k * 2, true) / 65535
   g.setAttribute('position', new T.BufferAttribute(P, 3))
-  if (second === 'uv') g.setAttribute('uv', new T.InterleavedBufferAttribute(ib, 2, 3, true))
+  if (second === 'uv') { g.setAttribute('uv', new T.InterleavedBufferAttribute(ib, 2, 3, true)); g.setAttribute('kd', new T.InterleavedBufferAttribute(ib, 1, 5, true)) }
   else { const K = new Uint8Array(n * 2), S = new Int8Array(n * 3); for (let i = 0; i < n; i++) { const o = 32 + i * 12; K[i * 2] = v.getUint8(o + 6); K[i * 2 + 1] = v.getUint8(o + 7); for (let k = 0; k < 3; k++) S[i * 3 + k] = v.getInt8(o + 8 + k) } g.setAttribute('kind', new T.BufferAttribute(K, 2)); g.setAttribute('nrm', new T.BufferAttribute(S, 3, true)) }
   g.setIndex(new T.BufferAttribute(new Uint32Array(b.slice(32 + n * 12, 32 + n * 12 + m * 4)), 1)); g.span = [lo[1], hi[1]]; return g
 }
@@ -96,7 +96,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!ready || document.hidden || root.classList.contains('covered')) { last = now; return } const dt = Math.min(.06, (now - last) / 1000); last = now; if (dt <= 0) return
   const want = clamp(scrollY / seg(), 0, N - 1); at += clamp((want - at) * (still ? 1 : 1 - Math.exp(-dt * 3.2)), still ? -9 : -dt * 1.5, still ? 9 : dt * 1.5); const was = pos; pos = along(at); spd = mix(spd, (pos - was) / Math.max(dt, .001), 1 - Math.exp(-dt * 4))
   for (const k of [2, 3, 5]) act[k] = clamp(act[k] + (at > k - .22 ? dt / TAKES[k] : -dt / 3)); show(); draw(now / 1000)
-  if (++frames > 40 && !window.__test) { slow = mix(slow, dt, .05); if (slow > .034 && q > .5) { q *= .82; slow = .016; frames = 0; size() } }
+  if (++frames > 40 && !window.__test) { slow = mix(slow, dt, .05); if (slow > .036 && q > .62) { q *= .82; slow = .016; frames = 0; size() } }
 }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.preventDefault(); go(+b.dataset.go) }); addEventListener('resize', size)
 addEventListener('keydown', e => { if (root.classList.contains('open')) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(Math.round(at) + d) } })
